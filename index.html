@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glückskarten</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0f4d3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Glückskarten">
+<meta name="claude:search" content="Ein Kartenspiel rund ums Glück in vier Runden: Rot oder Schwarz, höher oder tiefer, innerhalb oder außerhalb, und welches Symbol kommt. Man tippt seine Vermutung und die Pokerkarte wird umgedreht. Auch als Busfahrer oder Ride the Bus bekannt.">
+<style>
+:root{--filz:#0f4d3a;--filz-dunkel:#08291f;--creme:#f6f0e1;--gold:#e7bd55;--rot:#c5283d;--schwarz:#17191c}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 30%,#17684e,var(--filz) 45%,var(--filz-dunkel));color:var(--creme);font-family:system-ui,-apple-system,sans-serif;display:flex;justify-content:center;padding:20px 14px}
+main{width:100%;max-width:460px;display:flex;flex-direction:column;gap:18px}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="herz" viewBox="0 0 32 32"><path d="M16 29C6 21 2 16 2 10.500C2 6 5.500 3 9.500 3c3 0 5.300 1.700 6.500 4 1.200-2.300 3.500-4 6.500-4C26.500 3 30 6 30 10.500 30 16 26 21 16 29z"/></symbol>
+  <symbol id="karo" viewBox="0 0 32 32"><path d="M16 1l12 15-12 15L4 16z"/></symbol>
+  <symbol id="pik" viewBox="0 0 32 32"><path d="M16 2C22 9 30 13 30 20c0 4-3 6.500-6.500 6.500-2.500 0-4.500-1-5.800-2.800L20 31h-8l2.300-7.300C13 25.500 11 26.500 8.500 26.500 5 26.500 2 24 2 20 2 13 10 9 16 2z"/></symbol>
+  <symbol id="kreuz" viewBox="0 0 32 32"><circle cx="16" cy="8.500" r="6.800"/><circle cx="8.500" cy="19" r="6.800"/><circle cx="23.500" cy="19" r="6.800"/><path d="M14 13h4l-.5 10L20 31h-8l2.500-8z"/></symbol>
+</svg>
+<main>
+
+<style>
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+h1{font-family:Georgia,serif;font-size:1.7rem;color:var(--gold)}
+.stat{font-size:.85rem;opacity:.85;text-align:right;line-height:1.4;font-variant-numeric:tabular-nums}
+</style>
+<header>
+  <h1>Glückskarten</h1>
+  <div class="stat" id="stat"></div>
+</header>
+
+<style>
+.tisch{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.platz{display:flex;flex-direction:column;gap:6px;align-items:center;min-width:0}
+.karte{width:100%;aspect-ratio:5/7;perspective:700px;container-type:inline-size}
+.innen{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s}
+.offen .innen{transform:rotateY(180deg)}
+.seite{position:absolute;inset:0;border-radius:10cqw;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 5px 12px #0007}
+.hinten{background:repeating-linear-gradient(45deg,#8e1f31 0 5px,#a92a3f 5px 10px);border:5cqw solid var(--creme)}
+.vorne{background:#fffdf7;transform:rotateY(180deg);color:var(--schwarz);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6cqw;font-family:Georgia,serif;font-weight:700}
+.vorne.r{color:var(--rot)}
+.wert{font-size:42cqw;line-height:1}
+.vorne svg{width:44cqw;height:44cqw;fill:currentColor}
+.aktiv .hinten{box-shadow:0 0 0 3px var(--gold),0 0 18px #e7bd5599}
+.falsch .innen{animation:wackeln .4s .55s}
+.richtig .vorne{box-shadow:0 0 0 3px var(--gold),0 5px 12px #0007}
+.falsch .vorne{box-shadow:0 0 0 3px #ff6b6b,0 5px 12px #0007}
+@keyframes wackeln{25%{translate:-6px}75%{translate:6px}}
+.nr{font-size:.75rem;opacity:.75}
+</style>
+<section class="tisch" id="tisch" aria-label="Deine vier Karten"></section>
+
+<style>
+.meldung{min-height:4.2em;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.meldung strong{font-family:Georgia,serif;font-size:1.35rem}
+.meldung span{opacity:.85;font-size:.95rem}
+.wahl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wahl button{min-height:66px;border:0;border-radius:14px;background:var(--creme);color:var(--schwarz);font-weight:700;font-size:1.1rem;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 0 #0006}
+.wahl button:active{translate:0 3px;box-shadow:0 1px 0 #0006}
+.wahl button:disabled{opacity:.5;cursor:default}
+.wahl svg{width:22px;height:22px;fill:currentColor}
+.wahl .r{color:var(--rot)}
+.wahl .rotfl{background:var(--rot);color:#fff}
+.wahl .schwfl{background:var(--schwarz);color:#fff}
+.wahl .neu{grid-column:1/-1;background:var(--gold)}
+details{font-size:.9rem;opacity:.85;line-height:1.5}
+summary{cursor:pointer}
+details ul{padding-left:20px;margin-top:6px}
+</style>
+<div class="meldung" id="meldung" aria-live="polite"></div>
+<div class="wahl" id="wahl"></div>
+<details>
+  <summary>Regeln</summary>
+  <ul>
+    <li>Ein Deck mit 52 Karten, jede Karte kommt nur einmal.</li>
+    <li>Die Reihenfolge ist 2 bis 10, Bube, Dame, König, Ass.</li>
+    <li>Gleicher Wert zählt bei Höher/Tiefer als verloren.</li>
+    <li>Liegt die dritte Karte genau auf einer Grenze, ist das verloren.</li>
+    <li>Einmal falsch geraten und das Spiel beginnt von vorne.</li>
+  </ul>
+</details>
+</main>
+
+<script>
+const FARBEN = ['herz','karo','pik','kreuz'];
+const NAMEN = {herz:'Herz', karo:'Karo', pik:'Pik', kreuz:'Kreuz'};
+const istRot = f => f === 'herz' || f === 'karo';
+const kurz = w => ({11:'B',12:'D',13:'K',14:'A'}[w] || String(w));
+const lang = w => ({11:'Bube',12:'Dame',13:'König',14:'Ass'}[w] || String(w));
+const symbol = f => `<svg aria-hidden="true"><use href="#${f}"/></svg>`;
+const $ = id => document.getElementById(id);
+
+let s, gesperrt = false;
+
+function zufall(n){
+  const grenze = Math.floor(2**32 / n) * n, a = new Uint32Array(1);
+  do crypto.getRandomValues(a); while (a[0] >= grenze);
+  return a[0] % n;
+}
+function neuesDeck(){
+  const d = [];
+  for (const f of FARBEN) for (let w = 2; w <= 14; w++) d.push({w, f});
+  for (let i = d.length - 1; i > 0; i--){
+    const j = zufall(i + 1);
+    [d[i], d[j]] = [d[j], d[i]];
+  }
+  return d.slice(0, 4);
+}
+function ladeStat(){
+  try {
+    const x = JSON.parse(localStorage.getItem('glueckskarten'));
+    if (x && Number.isFinite(x.spiele) && Number.isFinite(x.siege)) return x;
+  } catch (e) {}
+  return {spiele:0, siege:0};
+}
+function speichereStat(){
+  try { localStorage.setItem('glueckskarten', JSON.stringify(s.stat)); } catch (e) {}
+}
+
+function richtig(runde, tipp, k){
+  const [a, b, c, d] = k;
+  if (runde === 0) return (tipp === 'rot') === istRot(a.f);
+  if (runde === 1) return tipp === 'hoch' ? b.w > a.w : b.w < a.w;
+  if (runde === 2){
+    const u = Math.min(a.w, b.w), o = Math.max(a.w, b.w);
+    return tipp === 'in' ? c.w > u && c.w < o : c.w < u || c.w > o;
+  }
+  return tipp === d.f;
+}
+
+function frage(){
+  const [a, b] = s.karten;
+  if (s.runde === 0) return ['Rot oder Schwarz?', 'Welche Farbe hat die erste Karte?'];
+  if (s.runde === 1) return ['Höher oder tiefer?', `Verglichen mit: ${lang(a.w)}`];
+  if (s.runde === 2){
+    const u = Math.min(a.w, b.w), o = Math.max(a.w, b.w);
+    return ['Innerhalb oder außerhalb?', `Deine Grenzen: ${lang(u)} und ${lang(o)}`];
+  }
+  return ['Welches Symbol kommt?', 'Die letzte Karte entscheidet.'];
+}
+
+function zeigeTisch(){
+  $('tisch').innerHTML = s.karten.map((k, i) => {
+    const offen = i < s.aufgedeckt;
+    return `<div class="platz">
+      <div class="karte ${offen ? 'offen' : ''}" id="k${i}">
+        <div class="innen">
+          <div class="seite hinten"></div>
+          <div class="seite vorne ${istRot(k.f) ? 'r' : ''}"></div>
+        </div>
+      </div>
+      <div class="nr">Runde ${i + 1}</div>
+    </div>`;
+  }).join('');
+  for (let i = 0; i < s.aufgedeckt; i++) fuelle(i);
+  if (!s.ende) $('k' + s.runde).classList.add('aktiv');
+}
+function fuelle(i){
+  const k = s.karten[i], v = $('k' + i).querySelector('.vorne');
+  v.innerHTML = `<div class="wert">${kurz(k.w)}</div>${symbol(k.f)}`;
+  v.setAttribute('aria-label', `${NAMEN[k.f]} ${lang(k.w)}`);
+}
+
+function zeigeSteuerung(){
+  $('stat').innerHTML = `Siege: ${s.stat.siege}<br>Spiele: ${s.stat.spiele}`;
+  let titel, text, knoepfe;
+  if (s.ende === 'sieg'){
+    titel = 'Alle vier richtig! 🎉';
+    text = 'Heute ist das Glück auf deiner Seite.';
+  } else if (s.ende === 'aus'){
+    const k = s.karten[s.runde];
+    titel = 'Leider daneben';
+    text = `Es war ${NAMEN[k.f]} ${lang(k.w)}. Du hast es bis Runde ${s.runde + 1} geschafft.`;
+  } else {
+    [titel, text] = frage();
+  }
+  $('meldung').innerHTML = `<strong>${titel}</strong><span>${text}</span>`;
+
+  if (s.ende) knoepfe = [['neu', 'Neues Spiel', 'neu']];
+  else knoepfe = [
+    [['rot','Rot','rotfl'], ['schwarz','Schwarz','schwfl']],
+    [['hoch','▲ Höher',''], ['tief','▼ Tiefer','']],
+    [['in','→ ← Innerhalb',''], ['aus','← → Außerhalb','']],
+    FARBEN.map(f => [f, symbol(f) + NAMEN[f], istRot(f) ? 'r' : ''])
+  ][s.runde];
+  $('wahl').innerHTML = knoepfe.map(([t, label, kl]) => `<button type="button" class="${kl}" data-tipp="${t}">${label}</button>`).join('');
+}
+
+function neuesSpiel(){
+  s = {karten: neuesDeck(), runde: 0, aufgedeckt: 0, ende: null, stat: ladeStat()};
+  gesperrt = false;
+  zeigeTisch();
+  zeigeSteuerung();
+}
+
+function rate(tipp){
+  if (gesperrt || s.ende) return;
+  gesperrt = true;
+  const i = s.runde, ok = richtig(i, tipp, s.karten), karte = $('k' + i);
+  fuelle(i);
+  karte.classList.remove('aktiv');
+  karte.classList.add('offen', ok ? 'richtig' : 'falsch');
+  $('wahl').querySelectorAll('button').forEach(b => b.disabled = true);
+
+  s.aufgedeckt = i + 1;
+  if (!ok || i === 3){
+    s.ende = ok ? 'sieg' : 'aus';
+    s.stat.spiele++;
+    if (ok) s.stat.siege++;
+    speichereStat();
+  } else {
+    s.runde++;
+  }
+  setTimeout(() => {
+    gesperrt = false;
+    if (!s.ende) $('k' + s.runde).classList.add('aktiv');
+    zeigeSteuerung();
+  }, 750);
+}
+
+$('wahl').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.tipp === 'neu') neuesSpiel();
+  else rate(b.dataset.tipp);
+});
+
+function start(alt){
+  if (alt && alt.karten){ s = alt; zeigeTisch(); zeigeSteuerung(); }
+  else neuesSpiel();
+}
+window.claude?.hot?.snapshot?.(() => s);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
